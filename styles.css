@@ -42,16 +42,24 @@ section[data-testid="stSidebar"] .block-container{
 
 .nexora-header{
     text-align:center;
-    margin-bottom:2rem;
+    margin-bottom:1.75rem;
+}
+
+.nexora-eyebrow{
+    color:#A5B4FC;
+    font-size:.72rem;
+    font-weight:700;
+    letter-spacing:.18em;
+    margin-top:1.2rem;
 }
 
 .nexora-title{
     font-family:'Space Grotesk',sans-serif;
-    font-size:3rem;
+    font-size:3.4rem;
     font-weight:700;
     color:white;
-    margin-bottom:.2rem;
-    margin-top:2.2rem;
+    line-height:1.15;
+    margin:.5rem 0;
 }
 
 .nexora-tagline{
@@ -59,12 +67,144 @@ section[data-testid="stSidebar"] .block-container{
     font-size:1rem;
 }
 
-.header-line{
-    width:70px;
-    height:3px;
-    margin:18px auto;
-    border-radius:50px;
-    background:#4F46E5;
+/* ==========================
+   Agent Showcase
+========================== */
+
+.agent-showcase{
+    background:linear-gradient(135deg,rgba(30,41,59,.92),rgba(17,24,39,.96));
+    border:1px solid #29364B;
+    border-radius:20px;
+    padding:22px;
+    margin:0 0 1.5rem;
+    box-shadow:0 18px 50px rgba(2,6,23,.18);
+}
+
+.agent-showcase-heading{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:16px;
+}
+
+.agent-showcase-heading h2{
+    color:#F8FAFC;
+    font-family:'Space Grotesk',sans-serif;
+    font-size:1.3rem;
+    margin:0 0 4px;
+}
+
+.agent-showcase-heading p{
+    color:#94A3B8;
+    font-size:.88rem;
+    margin:0;
+}
+
+.team-count{
+    border:1px solid #3730A3;
+    border-radius:999px;
+    color:#C7D2FE;
+    font-size:.68rem;
+    font-weight:700;
+    letter-spacing:.08em;
+    padding:7px 10px;
+    white-space:nowrap;
+}
+
+.agent-showcase-grid{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:12px;
+}
+
+.agent-showcase-card{
+    background:rgba(15,23,42,.72);
+    border:1px solid #29364B;
+    border-radius:15px;
+    min-height:142px;
+    padding:15px;
+    transition:border-color .2s ease,transform .2s ease,background .2s ease;
+}
+
+.agent-showcase-card:hover{
+    background:#172238;
+    border-color:#6366F1;
+    transform:translateY(-2px);
+}
+
+.agent-showcase-card.is-active{
+    background:linear-gradient(145deg,rgba(49,46,129,.45),rgba(15,23,42,.88));
+    border-color:#818CF8;
+    box-shadow:inset 0 0 0 1px rgba(129,140,248,.12);
+}
+
+.agent-showcase-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+}
+
+.agent-showcase-icon{
+    align-items:center;
+    background:#1E293B;
+    border:1px solid #334155;
+    border-radius:11px;
+    display:inline-flex;
+    font-size:1.25rem;
+    height:38px;
+    justify-content:center;
+    width:38px;
+}
+
+.agent-showcase-status{
+    color:#94A3B8;
+    font-size:.64rem;
+    text-align:right;
+}
+
+.is-active .agent-showcase-status{
+    color:#A5F3C7;
+}
+
+.agent-showcase-card h3{
+    color:#F8FAFC;
+    font-size:.96rem;
+    margin:12px 0 4px;
+}
+
+.agent-showcase-card p{
+    color:#94A3B8;
+    font-size:.76rem;
+    line-height:1.45;
+    margin:0;
+}
+
+.agent-flow{
+    align-items:center;
+    color:#64748B;
+    display:flex;
+    flex-wrap:wrap;
+    font-size:.7rem;
+    gap:9px;
+    justify-content:center;
+    margin-top:17px;
+}
+
+.agent-flow span{
+    color:#CBD5E1;
+}
+
+.agent-flow b{
+    color:#818CF8;
+    font-size:.9rem;
+}
+
+.answer-meta{
+    color:#A5B4FC;
+    font-size:.83rem;
+    margin-top:-8px;
 }
 
 /* ==========================
@@ -223,4 +363,38 @@ hr{
 
 footer{
     visibility:hidden;
+}
+
+@media (max-width:900px){
+    .agent-showcase-grid{
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+}
+
+@media (max-width:520px){
+    .block-container{
+        padding-left:1rem !important;
+        padding-right:1rem !important;
+    }
+
+    .nexora-title{
+        font-size:2.7rem;
+    }
+
+    .agent-showcase{
+        padding:16px;
+    }
+
+    .agent-showcase-heading{
+        align-items:flex-start;
+    }
+
+    .agent-showcase-grid{
+        gap:8px;
+    }
+
+    .agent-showcase-card{
+        min-height:155px;
+        padding:11px;
+    }
 }

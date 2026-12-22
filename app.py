@@ -107,15 +107,6 @@ with st.sidebar:
 
     st.divider()
 
-    st.markdown("**🤖 Available Agents**")
-    for key, meta in AGENT_METADATA.items():
-        st.markdown(
-            f"<div class='agent-pill'>{meta['icon']} {meta['name']}</div>",
-            unsafe_allow_html=True
-        )
-
-    st.divider()
-
     st.markdown("**📜 Query History**")
     if not st.session_state.history:
         st.markdown("<p style='color:#555;font-size:0.8rem;'>No queries yet.</p>", unsafe_allow_html=True)
@@ -140,12 +131,50 @@ with st.sidebar:
 # ─────────────────────────────────────────────
 st.markdown("""
 <div class='nexora-header'>
+    <div class='nexora-eyebrow'>YOUR SPECIALIST AI TEAM</div>
     <div class='nexora-title'>NEXORA</div>
-    <div class='nexora-tagline'>Multi-Agent AI · Career · Education · Health · Government</div>
+    <div class='nexora-tagline'>One question. The right specialists. A clearer answer.</div>
 </div>
 """, unsafe_allow_html=True)
 
-st.divider()
+active_agent_keys = set((st.session_state.last_result or {}).get("routed", []))
+agent_cards = []
+for key, meta in AGENT_METADATA.items():
+    is_active = key in active_agent_keys
+    status = "Answered your latest question" if is_active else "Ready when relevant"
+    active_class = " is-active" if is_active else ""
+    agent_cards.append(
+        f"""
+        <article class="agent-showcase-card{active_class}">
+            <div class="agent-showcase-top">
+                <span class="agent-showcase-icon">{escape(meta['icon'])}</span>
+                <span class="agent-showcase-status">{status}</span>
+            </div>
+            <h3>{escape(meta['name'])}</h3>
+            <p>{escape(meta['description'])}</p>
+        </article>
+        """
+    )
+
+st.markdown(
+    f"""
+    <section class="agent-showcase">
+        <div class="agent-showcase-heading">
+            <div>
+                <h2>Meet your AI team</h2>
+                <p>Relevant specialists are selected automatically and work in parallel.</p>
+            </div>
+            <span class="team-count">04 SPECIALISTS</span>
+        </div>
+        <div class="agent-showcase-grid">{''.join(agent_cards)}</div>
+        <div class="agent-flow">
+            <span>Question</span><b>→</b><span>Agent routing</span><b>→</b>
+            <span>Specialist insights</span><b>→</b><span>One answer</span>
+        </div>
+    </section>
+    """,
+    unsafe_allow_html=True,
+)
 
 # Query Input
 col1, col2 = st.columns([5, 1])
@@ -232,18 +261,24 @@ if submit and user_query.strip():
 # ─────────────────────────────────────────────
 if st.session_state.last_result:
     result = st.session_state.last_result
-    
-    # Extract data cleanly from uniform dict structures
     final_text = result.get("final_response", "")
     elapsed_time = result.get("elapsed", 0.0)
-    
-    st.markdown("### 🤖 Synthesized Insights")
-    st.markdown(f"<p style='color:#8890a8; font-size:0.85rem;'>Response synthesized in {elapsed_time}s</p>", unsafe_allow_html=True)
-    
+    used_agents = [
+        AGENT_METADATA[key]["name"]
+        for key in result.get("routed", [])
+        if key in AGENT_METADATA
+    ]
+    agent_label = " · ".join(escape(name) for name in used_agents) or "NEXORA"
+
+    st.markdown("### ✨ Your answer")
+    st.markdown(
+        f"<p class='answer-meta'>Handled by {agent_label} · {elapsed_time}s</p>",
+        unsafe_allow_html=True,
+    )
+
     with st.container(border=True):
         st.markdown(final_text)
-    
-    # Optional Breakdown Expander
+
     with st.expander("🔍 See Agent Breakdown"):
         for res in result.get("agent_results", []):
             st.markdown(f"""
