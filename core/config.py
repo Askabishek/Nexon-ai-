@@ -7,7 +7,7 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 # GROQ_MODEL = "llama3-70b-8192"
 GROQ_MODEL = "llama-3.3-70b-versatile"
 
-AGENT_CONFIDENCE_THRESHOLD = 0.4
+AGENT_CONFIDENCE_THRESHOLD = 0.3
 
 AGENT_METADATA = {
     "career": {
