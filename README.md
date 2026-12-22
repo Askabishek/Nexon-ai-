@@ -30,9 +30,11 @@ git clone <repo>
 cd nexora
 pip install -r requirements.txt
 cp .env.example .env
-# Add your GROQ_API_KEY to .env
+# Add your GROQ_API_KEY to .env; optionally set GROQ_MODEL (defaults to openai/gpt-oss-120b)
 streamlit run app.py
 ```
+
+Create an account or sign in from the app. Usernames and bcrypt-hashed passwords are stored locally in the ignored `users.db` SQLite file.
 
 ## File Structure
 
@@ -67,10 +69,10 @@ nexora/
 
 | Agent | Domain | Model |
 |-------|---------|-------|
-| 💼 Career | Jobs, Resume, Skills | Groq Llama3-70b |
-| 🏛️ Government | Schemes, Documents | Groq Llama3-70b |
-| 📚 Education | Exams, Scholarships | Groq Llama3-70b |
-| 🩺 Health | Wellness, PM-JAY | Groq Llama3-70b |
+| 💼 Career | Jobs, Resume, Skills | Groq GPT-OSS-120B |
+| 🏛️ Government | Schemes, Documents | Groq GPT-OSS-120B |
+| 📚 Education | Exams, Scholarships | Groq GPT-OSS-120B |
+| 🩺 Health | Wellness, PM-JAY | Groq GPT-OSS-120B |
 
 ## Roadmap (Phase 2)
 
@@ -78,4 +80,4 @@ nexora/
 - [ ] Response caching (Redis / st.cache)
 - [ ] Tamil/Hindi multilingual support
 - [ ] State-specific scheme database
-- [ ] User login + history persistence
+- [ ] Persistent chat history

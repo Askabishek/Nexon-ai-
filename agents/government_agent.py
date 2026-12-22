@@ -26,8 +26,9 @@ def run(query: str, context: str = "") -> dict:
         response = client.chat.completions.create(
             model=GROQ_MODEL,
             messages=messages,
-            temperature=0.4,
-            max_tokens=600,
+            max_completion_tokens=4096,
+            reasoning_effort="low",
+            response_format={"type": "json_object"},
         )
         raw = response.choices[0].message.content.strip()
         parsed = json.loads(raw)

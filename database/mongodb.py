@@ -10,22 +10,10 @@ load_dotenv(override=True)
 # -------------------------
 
 MONGO_URI = os.getenv("MONGO_URI")
-print("URI LOADED:", repr(MONGO_URI))  # Debugging line to check if MONGO_URI is loaded correctly
-
-client = MongoClient(MONGO_URI)
-
-try:
-    client.admin.command("ping")
-    print("✅ MongoDB Connected")
-except Exception as e:
-    print("❌ Connection Failed:", e)
-
-
-
 if not MONGO_URI:
     raise ValueError("MONGO_URI is not set in environment variables")
 
-client = MongoClient(MONGO_URI)
+client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
 
 # Database
 db = client["nexora_ai"]
