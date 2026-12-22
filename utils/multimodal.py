@@ -40,7 +40,7 @@ def get_file_context(uploaded_file) -> str:
     if file_type == "application/pdf":
         return extract_pdf_text(uploaded_file)
     elif file_type == "text/plain":
-        return uploaded_file.read().decode("utf-8")[:3000]
+        return uploaded_file.read().decode("utf-8", errors="replace")[:3000]
     elif file_type.startswith("image/"):
         return "[Image uploaded — visual analysis not yet supported in this version]"
     else:

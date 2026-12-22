@@ -64,21 +64,16 @@ def _llm_synthesize(user_query: str, active_results: list[dict]) -> str:
         for r in active_results
     )
 
-    try:
-        response = client.chat.completions.create(
-            model=GROQ_MODEL,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": f"Query: {user_query}\n\n{agent_sections}"},
-            ],
-            max_completion_tokens=4096,
-            reasoning_effort="low",
-        )
-        return response.choices[0].message.content.strip()
-    except Exception:
-        return "\n\n".join(
-            f"**{r['agent']}**: {r['recommendation']}" for r in active_results
-        )
+    response = client.chat.completions.create(
+        model=GROQ_MODEL,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": f"Query: {user_query}\n\n{agent_sections}"},
+        ],
+        max_completion_tokens=4096,
+        reasoning_effort="low",
+    )
+    return response.choices[0].message.content.strip()
 
 
 def get_active_agent_summary(intent_scores: dict, routed_agents: list[str]) -> list[dict]:
