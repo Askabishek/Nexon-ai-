@@ -1,8 +1,7 @@
 from groq import Groq
 from core.config import GROQ_API_KEY, GROQ_MODEL, AGENT_METADATA, AGENT_CONFIDENCE_THRESHOLD
 import json
-#for DB added by vanshita
-from core.decision_engine import synthesize
+import re
 
 client = Groq(api_key=GROQ_API_KEY)
 
@@ -16,7 +15,7 @@ def detect_intent(user_query: str) -> dict:
     scores = {}
 
     for agent_key, meta in AGENT_METADATA.items():
-        hits = sum(1 for kw in meta["keywords"] if kw in query_lower)
+        hits = sum(1 for kw in meta["keywords"] if _matches_keyword(query_lower, kw))
         scores[agent_key] = round(min(hits / 3, 1.0), 2)  # normalize to 0-1
 
     # If no keyword hits, fallback to LLM for intent classification
@@ -24,6 +23,18 @@ def detect_intent(user_query: str) -> dict:
         scores = _llm_intent_fallback(user_query)
 
     return scores
+
+
+def _matches_keyword(query: str, keyword: str) -> bool:
+    if keyword.endswith("y") and len(keyword) > 1 and keyword[-2] not in "aeiou":
+        plural = keyword[:-1] + "ies"
+    elif keyword.endswith(("s", "x", "z", "ch", "sh")):
+        plural = keyword + "es"
+    else:
+        plural = keyword + "s"
+
+    pattern = rf"\b(?:{re.escape(keyword)}|{re.escape(plural)})\b"
+    return re.search(pattern, query) is not None
 
 
 def _llm_intent_fallback(user_query: str) -> dict:
@@ -64,12 +75,3 @@ def route_agents(intent_scores: dict) -> list[str]:
         for agent, score in intent_scores.items()
         if score >= AGENT_CONFIDENCE_THRESHOLD
     ]
-
-# mongoDB logging added by vanshita (stores conversation memory for future personalization)
-def process_query(user_query):
-    intent_scores = detect_intent(user_query)
-    agents = route_agents(intent_scores)
-
-    response = synthesize(user_query, agents, intent_scores)
-
-    return response

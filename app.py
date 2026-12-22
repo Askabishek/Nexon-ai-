@@ -1,11 +1,9 @@
-import concurrent.futures
 from html import escape
-import time
 
 import streamlit as st
 
 from local_auth import authenticate_user, register_user
-from utils.cache import clear_cache, get_cached_response, save_response
+from utils.cache import clear_cache, get_cached_response
 try:
     from database.mongodb import log_interaction
 except Exception:
@@ -13,7 +11,7 @@ except Exception:
         pass
 
 from core.orchestrator import detect_intent, route_agents
-from core.decision_engine import synthesize
+from core.query_service import execute_query
 from utils.multimodal import get_file_context
 from agents import career_agent, government_agent, education_agent, health_agent
 from core.config import AGENT_METADATA
@@ -179,73 +177,55 @@ if submit and user_query.strip():
             st.rerun() 
 
         else:
-            # Step 2: Intent detection
+            st.session_state.last_result = None
             intent_scores = detect_intent(user_query)
             routed_agent_keys = route_agents(intent_scores)
-
             if not routed_agent_keys:
-                routed_agent_keys = ["career"]  # safe fallback
+                routed_agent_keys = ["career"]
 
-            # Step 4: Run agents in parallel
-            start_time = time.time()
-            agent_results = []
-
-            with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
-                futures = {
-                    executor.submit(AGENT_MAP[key].run, user_query, file_context): key
-                    for key in routed_agent_keys
-                }
-                for future in concurrent.futures.as_completed(futures):
-                    result = future.result()
-                    agent_results.append(result)
-
-            elapsed = round(time.time() - start_time, 2)
-
-            # Step 5: Decision Engine synthesis (Returns OrchestratorResponse Object)
-            final_response = synthesize(user_query, agent_results, intent_scores)
-
-            # Log interaction to MongoDB
-            response_data = {
-                "summary": final_response.final_response,
-                "agents": [
-                    agent.model_dump(mode="json")
-                    for agent in final_response.responses
-                ]
-            }
             try:
-                log_interaction(
-                    user_id=st.session_state.user_id,
-                    query=user_query,
-                    response=response_data,
+                result = execute_query(
+                    user_query,
+                    file_context,
+                    intent_scores,
+                    routed_agent_keys,
+                    AGENT_MAP,
                 )
             except Exception:
-                pass
+                st.error(
+                    "NEXORA couldn't complete your request because a processing "
+                    "service failed. Please try again."
+                )
+            else:
+                routed_agent_keys = result["routed"]
 
-            
-            
+                # Log interaction to MongoDB
+                response_data = {
+                    "summary": result["final_response"],
+                    "agents": [
+                        agent.model_dump(mode="json")
+                        for agent in result["synthesized"].responses
+                    ]
+                }
+                try:
+                    log_interaction(
+                        user_id=st.session_state.user_id,
+                        query=user_query,
+                        response=response_data,
+                    )
+                except Exception:
+                    pass
 
-            # Save to history
-            st.session_state.history.append({
-                "query": user_query,
-                "agents": routed_agent_keys,
-                "response": final_response.final_response,
-            })
-            
-            # Store everything as a safe serialized dict to unify cache and live processing formats
-            st.session_state.last_result = {
-                "query": user_query,
-                "agent_results": agent_results,
-                "final_response": final_response.final_response,
-                "elapsed": elapsed,
-                "routed": routed_agent_keys,
-            }
-
-            # Save response in cache
-            save_response(
-                user_query,
-                file_context,
-                st.session_state.last_result
-            )
+                st.session_state.history.append({
+                    "query": user_query,
+                    "agents": routed_agent_keys,
+                    "response": result["final_response"],
+                })
+                st.session_state.last_result = {
+                    key: value
+                    for key, value in result.items()
+                    if key != "synthesized"
+                }
 
 # ─────────────────────────────────────────────
 # Display Results
@@ -260,12 +240,8 @@ if st.session_state.last_result:
     st.markdown("### 🤖 Synthesized Insights")
     st.markdown(f"<p style='color:#8890a8; font-size:0.85rem;'>Response synthesized in {elapsed_time}s</p>", unsafe_allow_html=True)
     
-    # Render final response inside your custom CSS card container
-    st.markdown(f"""
-    <div class="response-card">
-        {escape(str(final_text), quote=True)}
-    </div>
-    """, unsafe_allow_html=True)
+    with st.container(border=True):
+        st.markdown(final_text)
     
     # Optional Breakdown Expander
     with st.expander("🔍 See Agent Breakdown"):

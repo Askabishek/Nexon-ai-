@@ -3,13 +3,7 @@ import time
 import streamlit as st
 
 
-# In-memory cache storage
-if "cache" not in st.session_state:
-    st.session_state.cache = {}
-
-CACHE = st.session_state.cache
-
-#cache expiry time in seconds (10 minutes)
+# Cache expiry time in seconds (10 minutes).
 CACHE_EXPIRY = 600
 
 
@@ -23,22 +17,25 @@ def generate_cache_key(query: str, context: str = "") -> str:
 
 def get_cached_response(query: str, context: str = ""):
     key = generate_cache_key(query, context)
+    if "cache" not in st.session_state:
+        st.session_state["cache"] = {}
+    cache = st.session_state["cache"]
     print(f"🔍 Looking for cache: {key}")
 
-    if key not in CACHE:
+    if key not in cache:
         print("❌ Cache MISS")
         return None
 
-    cached_data = CACHE[key]
+    cached_data = cache[key]
 
     # Check expiry
     if time.time() - cached_data["timestamp"] > CACHE_EXPIRY:
-        del CACHE[key]
+        del cache[key]
         print("⌛ Cache Expired")
         return None
 
     print("⚡ Cache HIT")
-    print("Available Cache Keys:", list(CACHE.keys()))
+    print("Available Cache Keys:", list(cache.keys()))
 
     return cached_data["response"]
 
@@ -47,13 +44,16 @@ def save_response(query: str, context: str, response):
     Save a response to cache.
     """
     key = generate_cache_key(query, context)
+    if "cache" not in st.session_state:
+        st.session_state["cache"] = {}
+    cache = st.session_state["cache"]
 
-    CACHE[key] = {
+    cache[key] = {
         "response": response,
         "timestamp": time.time()
     }
 
-    print("Current Cache Keys:", list(CACHE.keys()))
+    print("Current Cache Keys:", list(cache.keys()))
 
 
 
@@ -61,11 +61,15 @@ def clear_cache():
     """
     Clear the entire cache.
     """
-    CACHE.clear()
+    if "cache" not in st.session_state:
+        st.session_state["cache"] = {}
+    st.session_state["cache"].clear()
 
 
 def cache_size():
     """
     Return the number of cached responses.
     """
-    return len(CACHE)
+    if "cache" not in st.session_state:
+        st.session_state["cache"] = {}
+    return len(st.session_state["cache"])
