@@ -46,8 +46,9 @@ Scores must sum to 1.0. No explanation, no markdown."""
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_query},
             ],
-            temperature=0.1,
-            max_tokens=100,
+            max_completion_tokens=2048,
+            reasoning_effort="low",
+            response_format={"type": "json_object"},
         )
         raw = response.choices[0].message.content.strip()
         return json.loads(raw)

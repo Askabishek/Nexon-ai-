@@ -71,8 +71,8 @@ def _llm_synthesize(user_query: str, active_results: list[dict]) -> str:
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": f"Query: {user_query}\n\n{agent_sections}"},
             ],
-            temperature=0.4,
-            max_tokens=800,
+            max_completion_tokens=4096,
+            reasoning_effort="low",
         )
         return response.choices[0].message.content.strip()
     except Exception:

@@ -1,9 +1,11 @@
-import datetime
 import concurrent.futures
+from html import escape
 import time
+
 import streamlit as st
 
-from utils.cache import get_cached_response, save_response  # added by vanshita
+from local_auth import authenticate_user, register_user
+from utils.cache import clear_cache, get_cached_response, save_response
 try:
     from database.mongodb import log_interaction
 except Exception:
@@ -11,7 +13,7 @@ except Exception:
         pass
 
 from core.orchestrator import detect_intent, route_agents
-from core.decision_engine import synthesize, get_active_agent_summary
+from core.decision_engine import synthesize
 from utils.multimodal import get_file_context
 from agents import career_agent, government_agent, education_agent, health_agent
 from core.config import AGENT_METADATA
@@ -42,19 +44,43 @@ AGENT_MAP = {
 }
 
 # ─────────────────────────────────────────────
+# Local Authentication
+# ─────────────────────────────────────────────
+if "user_id" not in st.session_state:
+    st.session_state.user_id = None
+
+if not st.session_state.user_id:
+    st.title("Sign in to NEXORA")
+    auth_mode = st.radio("Account", ["Log in", "Register"], horizontal=True)
+    with st.form("authentication_form"):
+        username = st.text_input("Username")
+        password = st.text_input("Password", type="password")
+        submitted = st.form_submit_button(auth_mode)
+
+    if submitted:
+        if auth_mode == "Register":
+            try:
+                register_user(username, password)
+            except ValueError as error:
+                st.error(str(error))
+            else:
+                st.success("Account created. Log in with your new account.")
+        else:
+            authenticated_user = authenticate_user(username, password)
+            if authenticated_user is None:
+                st.error("Invalid username or password.")
+            else:
+                st.session_state.user_id = authenticated_user
+                st.rerun()
+    st.stop()
+
+# ─────────────────────────────────────────────
 # Session State Init
 # ─────────────────────────────────────────────
 if "history" not in st.session_state:
     st.session_state.history = []
 if "last_result" not in st.session_state:
     st.session_state.last_result = None
-
-# MongoDB tracking (ADDED BY VANSHITA)
-if "session_id" not in st.session_state:
-    st.session_state.session_id = str(time.time())
-
-if "user_id" not in st.session_state:
-    st.session_state.user_id = "demo_user"  # will be replaced by Firebase later
 
 
 # ─────────────────────────────────────────────
@@ -63,6 +89,13 @@ if "user_id" not in st.session_state:
 with st.sidebar:
     st.markdown("### 🧠 NEXORA")
     st.markdown("<p style='color:#8890a8;font-size:0.82rem;'>Multi-Agent AI Assistant</p>", unsafe_allow_html=True)
+    st.caption(f"Signed in as {st.session_state.user_id}")
+    if st.button("Log out"):
+        clear_cache()
+        st.session_state.history = []
+        st.session_state.last_result = None
+        st.session_state.user_id = None
+        st.rerun()
     st.divider()
 
     st.markdown("**📎 Upload Document**")
@@ -93,7 +126,7 @@ with st.sidebar:
             truncated = h["query"][:45] + "..." if len(h["query"]) > 45 else h["query"]
             agents_used = " ".join([AGENT_METADATA[a]["icon"] for a in h["agents"]])
             st.markdown(
-                f"<div class='history-item'>{agents_used} {truncated}</div>",
+                f"<div class='history-item'>{agents_used} {escape(truncated, quote=True)}</div>",
                 unsafe_allow_html=True
             )
 
@@ -152,9 +185,6 @@ if submit and user_query.strip():
 
             if not routed_agent_keys:
                 routed_agent_keys = ["career"]  # safe fallback
-
-            # Step 3: Show routing info
-            agent_summary = get_active_agent_summary(intent_scores, routed_agent_keys)
 
             # Step 4: Run agents in parallel
             start_time = time.time()
@@ -233,7 +263,7 @@ if st.session_state.last_result:
     # Render final response inside your custom CSS card container
     st.markdown(f"""
     <div class="response-card">
-        {final_text}
+        {escape(str(final_text), quote=True)}
     </div>
     """, unsafe_allow_html=True)
     
@@ -242,9 +272,9 @@ if st.session_state.last_result:
         for res in result.get("agent_results", []):
             st.markdown(f"""
             <div class="agent-card">
-                <div class="agent-card-header">🧬 {res.get('agent', 'Unknown Agent').upper()} AGENT (Confidence: {int(res.get('confidence', 0)*100)}%)</div>
-                <strong>Recommendation:</strong> {res.get('recommendation', '')}<br>
-                <strong>Reasoning:</strong> {res.get('reason', '')}<br>
-                <span style='color:#ff6b6b;'><strong>Risk Assessment:</strong> {res.get('risk', 'None')}</span>
+                <div class="agent-card-header">🧬 {escape(str(res.get('agent', 'Unknown Agent')).upper(), quote=True)} AGENT (Confidence: {int(res.get('confidence', 0)*100)}%)</div>
+                <strong>Recommendation:</strong> {escape(str(res.get('recommendation', '')), quote=True)}<br>
+                <strong>Reasoning:</strong> {escape(str(res.get('reason', '')), quote=True)}<br>
+                <span style='color:#ff6b6b;'><strong>Risk Assessment:</strong> {escape(str(res.get('risk', 'None')), quote=True)}</span>
             </div>
             """, unsafe_allow_html=True)
